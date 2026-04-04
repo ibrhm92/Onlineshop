@@ -268,6 +268,29 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 .spec-del{background:rgba(255,71,87,.15);border:1px solid rgba(255,71,87,.3);color:var(--danger);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .add-spec-btn{width:100%;padding:8px;background:rgba(108,99,255,.1);border:1px dashed rgba(108,99,255,.3);color:var(--accent);border-radius:8px;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;}
 
+/* IMAGE UPLOAD */
+.img-upload-area{border:2px dashed rgba(108,99,255,.4);border-radius:14px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2);position:relative;overflow:hidden;}
+.img-upload-area:hover{border-color:var(--accent);background:rgba(108,99,255,.08);}
+.img-upload-area.has-img{border-style:solid;border-color:var(--accent);padding:0;}
+.img-upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.img-preview{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;}
+.img-upload-icon{font-size:36px;margin-bottom:8px;}
+.img-upload-txt{font-size:13px;color:var(--muted);}
+.img-upload-sub{font-size:11px;color:var(--muted);margin-top:4px;opacity:.7;}
+.img-actions{display:flex;gap:8px;margin-top:8px;}
+.img-remove-btn{flex:1;padding:8px;background:rgba(255,71,87,.15);border:1px solid rgba(255,71,87,.3);color:var(--danger);border-radius:10px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;}
+.img-change-btn{flex:1;padding:8px;background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.3);color:var(--accent);border-radius:10px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;position:relative;overflow:hidden;}
+.img-change-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.storage-bar{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12px;}
+.storage-bar-inner{height:6px;background:var(--surface);border-radius:3px;margin-top:6px;overflow:hidden;}
+.storage-fill{height:100%;border-radius:3px;transition:width .4s;}
+.storage-txt{display:flex;justify-content:space-between;color:var(--muted);}
+
+/* PROD IMG in card */
+.card-img img{width:100%;height:100%;object-fit:cover;}
+.detail-img img{width:100%;height:100%;object-fit:cover;}
+.apc-img{width:44px;height:44px;border-radius:10px;object-fit:cover;}
+
 .footer-space{height:40px;}
 </style>
 </head>
@@ -415,7 +438,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
       </div>
       <div class="form-group">
         <label class="form-label">رقم الواتساب (للطلبات)</label>
-        <input class="form-input" id="sWhatsapp" placeholder="201xxxxxxxxx">
+        <input class="form-input" id="sWhatsapp" placeholder="01xxxxxxxxx أو 201xxxxxxxxx">
       </div>
       <div class="form-group">
         <label class="form-label">رقم InstaPay / فودافون كاش</label>
@@ -509,6 +532,15 @@ const DEFAULT_SETTINGS = {
   whatsapp:'201000000000', phone:'01xxxxxxxxxx', area:'متاح في المنطقة', password:'admin123'
 };
 
+// تحويل رقم مصري لصيغة واتساب الدولية
+function toEgyptWA(num){
+  num=(num||'').replace(/[\s\-\+]/g,'');
+  if(num.startsWith('201')) return num;
+  if(num.startsWith('01'))  return '2'+num;
+  if(num.startsWith('20'))  return num;
+  return '20'+num;
+}
+
 // ============ STORAGE ============
 function getProds(){return JSON.parse(localStorage.getItem('abdoProds')||'null')||DEFAULT_PRODUCTS;}
 function saveProds(p){localStorage.setItem('abdoProds',JSON.stringify(p));}
@@ -536,7 +568,10 @@ function renderShop(){
   if(!list.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:50px;color:var(--muted)">😔 لا توجد منتجات</div>';return;}
   grid.innerHTML=list.map(p=>`
     <div class="card" onclick="openDetail(${p.id})">
-      <div class="card-img">${p.icon}${p.badge?`<span class="badge-tag ${p.badge}">${p.badge==='new'?'جديد':p.badge==='sale'?'خصم':'🔥 رائج'}</span>`:''}</div>
+      <div class="card-img">
+        ${p.image?`<img src="${p.image}" alt="${p.name}">`:`<span>${p.icon}</span>`}
+        ${p.badge?`<span class="badge-tag ${p.badge}">${p.badge==='new'?'جديد':p.badge==='sale'?'خصم':'🔥 رائج'}</span>`:''}
+      </div>
       <div class="card-body">
         <div class="card-name">${p.name}</div>
         <div class="card-price-row"><span class="card-price">${p.price.toLocaleString()} ج</span>${p.old?`<span class="card-old">${p.old.toLocaleString()}</span>`:''}</div>
@@ -561,7 +596,7 @@ function openDetail(id){
   const p=getProds().find(x=>x.id===id);
   document.getElementById('detailTitle').textContent=p.name;
   document.getElementById('detailContent').innerHTML=`
-    <div class="detail-img">${p.icon}</div>
+    <div class="detail-img">${p.image?`<img src="${p.image}" alt="${p.name}">`:`<span style="font-size:100px">${p.icon}</span>`}</div>
     <div class="detail-body">
       <div class="detail-name">${p.name}</div>
       <div class="detail-price-row"><span class="detail-price">${p.price.toLocaleString()} ج</span>${p.old?`<span class="detail-old">${p.old.toLocaleString()} ج</span>`:''}</div>
@@ -651,7 +686,7 @@ function submitOrder(){
       <div class="s-title">تم الطلب بنجاح!</div>
       <div class="s-order">رقم الطلب: <strong>${num}</strong></div>
       <div class="s-desc">شكراً يا ${name}!<br>هنتواصل معاك على <strong>${phone}</strong> لتأكيد الطلب.<br>${payMethod!=='cash'?'<br>⚠️ لا تنسى ابعت صورة التحويل على واتساب':''}</div>
-      <a class="wa-btn" href="https://wa.me/${s.whatsapp}?text=${msg}" target="_blank">💬 تأكيد عبر واتساب</a>
+      <a class="wa-btn" href="https://wa.me/${toEgyptWA(s.whatsapp)}?text=${msg}" target="_blank">💬 تأكيد عبر واتساب</a>
       <button class="cont-btn" onclick="closeSheet('successOverlay');renderShop()">متابعة التسوق</button>
     </div>`;
   cart=[];updateCount();
@@ -764,7 +799,7 @@ function renderAdminProds(){
   const prods=getProds();
   document.getElementById('adminProdList').innerHTML=prods.map(p=>`
     <div class="admin-prod-card">
-      <div class="apc-icon">${p.icon}</div>
+      ${p.image?`<img class="apc-img" src="${p.image}" alt="${p.name}">`:`<div class="apc-icon">${p.icon}</div>`}
       <div class="apc-info">
         <div class="apc-name">${p.name}</div>
         <div class="apc-price">${p.price.toLocaleString()} ج</div>
@@ -784,14 +819,41 @@ function deleteProd(id){
 
 function openProdForm(id){
   editingProdId=id;
+  currentImgBase64=null;
   const prods=getProds();
-  const p=id?prods.find(x=>x.id===id):{id:Date.now(),name:'',price:0,old:null,cat:'phones',icon:'📱',badge:'',desc:'',specs:[['','']]};
+  const p=id?prods.find(x=>x.id===id):{id:Date.now(),name:'',price:0,old:null,cat:'phones',icon:'📱',badge:'',desc:'',specs:[['','']],image:null};
   document.getElementById('prodFormTitle').textContent=id?'تعديل منتج':'إضافة منتج';
+
+  // Storage usage
+  const used=new Blob(Object.values(localStorage)).size;
+  const max=5*1024*1024;
+  const pct=Math.min((used/max)*100,100).toFixed(1);
+  const fillColor=pct>80?'var(--danger)':pct>60?'var(--warning)':'var(--success)';
+
   document.getElementById('prodFormContent').innerHTML=`
     <div class="prod-form">
-      <div class="form-group"><label class="form-label">اسم المنتج</label><input class="form-input" id="pName" value="${p.name}" placeholder="اسم المنتج"></div>
-      <div class="form-group"><label class="form-label">أيقونة (إيموجي)</label><input class="form-input" id="pIcon" value="${p.icon}" placeholder="📱"></div>
-      <div class="form-group"><label class="form-label">السعر (جنيه)</label><input class="form-input" id="pPrice" type="number" value="${p.price}"></div>
+      <div class="storage-bar">
+        <div class="storage-txt"><span>💾 مساحة التخزين</span><span>${(used/1024).toFixed(0)}KB / 5120KB (${pct}%)</span></div>
+        <div class="storage-bar-inner"><div class="storage-fill" style="width:${pct}%;background:${fillColor}"></div></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">صورة المنتج</label>
+        <div class="img-upload-area ${p.image?'has-img':''}" id="imgUploadArea">
+          ${p.image
+            ?`<img src="${p.image}" class="img-preview" id="imgPreview">`
+            :`<div><div class="img-upload-icon">📷</div><div class="img-upload-txt">اضغط لرفع صورة</div><div class="img-upload-sub">JPG / PNG · بيتضغط تلقائي</div></div>`
+          }
+          ${!p.image?`<input type="file" accept="image/*" onchange="handleImgUpload(this)">`:''}
+        </div>
+        ${p.image?`
+        <div class="img-actions">
+          <button class="img-remove-btn" onclick="removeImg()">🗑️ حذف الصورة</button>
+          <button class="img-change-btn">🔄 تغيير<input type="file" accept="image/*" onchange="handleImgUpload(this)"></button>
+        </div>`:''}
+      </div>
+      <div class="form-group"><label class="form-label">أيقونة (تظهر لو مفيش صورة)</label><input class="form-input" id="pIcon" value="${p.icon}" placeholder="📱"></div>
+      <div class="form-group"><label class="form-label">اسم المنتج *</label><input class="form-input" id="pName" value="${p.name}" placeholder="اسم المنتج"></div>
+      <div class="form-group"><label class="form-label">السعر (جنيه) *</label><input class="form-input" id="pPrice" type="number" value="${p.price}"></div>
       <div class="form-group"><label class="form-label">السعر القديم (اختياري)</label><input class="form-input" id="pOld" type="number" value="${p.old||''}" placeholder="اتركه فاضي لو مفيش خصم"></div>
       <div class="form-group"><label class="form-label">الكاتيجوري</label>
         <select class="form-select" id="pCat">
@@ -822,7 +884,70 @@ function openProdForm(id){
   openSheet('prodFormOverlay');
 }
 
-let specCount=0;
+let specCount=0, currentImgBase64=null;
+
+// ============ IMAGE COMPRESSION ============
+function compressImage(file){
+  return new Promise((resolve,reject)=>{
+    if(!file){resolve(null);return;}
+    if(file.size>10*1024*1024){showToast('⚠️ الصورة أكبر من 10MB');reject();return;}
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        const MAX=500;
+        const ratio=Math.min(MAX/img.width, MAX/img.height, 1);
+        const w=Math.round(img.width*ratio);
+        const h=Math.round(img.height*ratio);
+        const canvas=document.createElement('canvas');
+        canvas.width=w; canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,0,w,h);
+        // try quality 0.7, if still big try 0.5
+        let b64=canvas.toDataURL('image/jpeg',0.7);
+        if(b64.length>300*1024) b64=canvas.toDataURL('image/jpeg',0.5);
+        if(b64.length>300*1024) b64=canvas.toDataURL('image/jpeg',0.35);
+        resolve(b64);
+      };
+      img.onerror=reject;
+      img.src=e.target.result;
+    };
+    reader.onerror=reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function handleImgUpload(input){
+  const file=input.files[0];
+  if(!file)return;
+  showToast('⏳ جاري ضغط الصورة...');
+  compressImage(file).then(b64=>{
+    currentImgBase64=b64;
+    const area=document.getElementById('imgUploadArea');
+    area.classList.add('has-img');
+    area.innerHTML=`<img src="${b64}" class="img-preview" id="imgPreview">`;
+    // add action buttons below area
+    const actions=document.createElement('div');
+    actions.className='img-actions';
+    actions.innerHTML=`
+      <button class="img-remove-btn" onclick="removeImg()">🗑️ حذف الصورة</button>
+      <button class="img-change-btn">🔄 تغيير<input type="file" accept="image/*" onchange="handleImgUpload(this)"></button>`;
+    area.parentNode.insertBefore(actions,area.nextSibling);
+    const kb=(b64.length/1024).toFixed(0);
+    showToast(`✅ تم ضغط الصورة (${kb}KB)`);
+  }).catch(()=>showToast('❌ فشل تحميل الصورة'));
+}
+
+function removeImg(){
+  currentImgBase64=null;
+  const area=document.getElementById('imgUploadArea');
+  area.classList.remove('has-img');
+  area.innerHTML=`<div><div class="img-upload-icon">📷</div><div class="img-upload-txt">اضغط لرفع صورة</div><div class="img-upload-sub">JPG / PNG · بيتضغط تلقائي</div></div><input type="file" accept="image/*" onchange="handleImgUpload(this)">`;
+  // remove action buttons
+  const actions=area.nextSibling;
+  if(actions&&actions.className==='img-actions')actions.remove();
+  showToast('تم حذف الصورة');
+}
 function addSpecRow(){
   const ed=document.getElementById('specsEditor');
   const i=Date.now();
@@ -839,21 +964,37 @@ function saveProd(id){
   const specs=[...document.querySelectorAll('#specsEditor .spec-input-row')].map(row=>{
     const ins=row.querySelectorAll('input');return [ins[0].value,ins[1].value];
   }).filter(s=>s[0]);
+
+  // get existing image if editing and no new image selected
+  let image=currentImgBase64;
+  if(image===null && id){
+    const existing=getProds().find(x=>x.id===id);
+    if(existing)image=existing.image||null;
+  }
+
   const prod={
-    id:id, name, icon:document.getElementById('pIcon').value||'📱',
+    id, name,
+    icon:document.getElementById('pIcon').value||'📱',
     price:parseFloat(document.getElementById('pPrice').value)||0,
     old:parseFloat(document.getElementById('pOld').value)||null,
     cat:document.getElementById('pCat').value,
     badge:document.getElementById('pBadge').value,
     desc:document.getElementById('pDesc').value,
-    specs
+    image, specs
   };
-  let prods=getProds();
-  const idx=prods.findIndex(x=>x.id===id);
-  if(idx>=0)prods[idx]=prod;else prods.unshift(prod);
-  saveProds(prods);
-  closeSheet('prodFormOverlay');
-  renderAdminProds();renderShop();showToast('✅ تم حفظ المنتج');
+
+  // check storage space
+  try{
+    let prods=getProds();
+    const idx=prods.findIndex(x=>x.id===id);
+    if(idx>=0)prods[idx]=prod;else prods.unshift(prod);
+    saveProds(prods);
+    currentImgBase64=null;
+    closeSheet('prodFormOverlay');
+    renderAdminProds();renderShop();showToast('✅ تم حفظ المنتج');
+  }catch(e){
+    showToast('❌ المساحة امتلأت! احذف صور أو منتجات');
+  }
 }
 
 // ============ SETTINGS ============
